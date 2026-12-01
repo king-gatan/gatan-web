@@ -132,56 +132,88 @@ export default function MainPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f8f9fa] flex flex-col relative pb-20">
+    <div className="min-h-screen bg-[#f8f9fa] flex flex-col relative pb-24">
       {/* --- GATAN 타이틀 --- */}
-      <header className="pt-20 pb-12 flex justify-center">
-        <h1 className="text-[3.5rem] font-black tracking-widest text-[#0f172a]">
+      <header className="pt-12 pb-8 sm:pt-20 sm:pb-12 flex justify-center">
+        <h1 className="text-[2.75rem] sm:text-[3.5rem] font-black tracking-widest text-[#0f172a]">
           GATAN
         </h1>
       </header>
 
-      {/* --- 메인 2x2 카드 그리드 --- */}
-      <main className="flex-1 flex justify-center items-start px-6">
-        <div className="grid grid-cols-2 gap-6 max-w-[600px] w-full">
+      {/* --- 메인 2x2 카드 그리드 (모바일·PC 모두 4개 동일 정사각형 유지) --- */}
+      <main className="flex-1 flex justify-center items-start px-5 sm:px-6">
+        <div className="grid grid-cols-2 grid-rows-2 gap-4 sm:gap-6 max-w-[600px] w-full">
           
-          <Link href="/schedule" className="relative group bg-white rounded-3xl p-10 flex flex-col items-center justify-center shadow-sm border border-gray-100 hover:shadow-md transition-all cursor-pointer aspect-square">
-            {/* 일정 갱신 요청 배지 (목/금 미응답자 존재 시) */}
+          <Link
+            href="/schedule"
+            className="relative group bg-white rounded-3xl p-5 sm:p-10 flex flex-col items-center justify-center text-center shadow-sm border border-gray-100 hover:shadow-md transition-all cursor-pointer aspect-square w-full h-full"
+          >
+            {/* 일정 갱신 요청 배지 */}
             {showScheduleBadge && (
-              <div className="absolute -top-3 right-6 bg-[#3b82f6] text-white text-xs font-bold px-3 py-1.5 rounded-full shadow-sm z-10">
+              <div className="absolute -top-2.5 right-3 sm:-top-3 sm:right-6 bg-[#3b82f6] text-white text-[11px] sm:text-xs font-bold px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full shadow-sm z-10 whitespace-nowrap">
                 일정 갱신 요청
               </div>
             )}
-            <Calendar className="w-16 h-16 text-[#3b82f6] mb-4 group-hover:scale-110 transition-transform" strokeWidth={2} />
-            <span className="text-lg font-bold text-gray-800">일정</span>
+            <Calendar
+              className="w-12 h-12 sm:w-16 sm:h-16 text-[#3b82f6] mb-3 sm:mb-4 group-hover:scale-110 transition-transform shrink-0"
+              strokeWidth={2}
+            />
+            <span className="text-base sm:text-lg font-bold text-gray-800 leading-snug break-keep">
+              일정
+            </span>
           </Link>
 
-          <Link href="/catalog" className="group bg-white rounded-3xl p-10 flex flex-col items-center justify-center shadow-sm border border-gray-100 hover:shadow-md transition-all cursor-pointer aspect-square">
-            <Gamepad2 className="w-16 h-16 text-[#8b5cf6] mb-4 group-hover:scale-110 transition-transform" strokeWidth={2} />
-            <span className="text-lg font-bold text-gray-800">보드게임 카탈로그</span>
+          <Link
+            href="/catalog"
+            className="relative group bg-white rounded-3xl p-5 sm:p-10 flex flex-col items-center justify-center text-center shadow-sm border border-gray-100 hover:shadow-md transition-all cursor-pointer aspect-square w-full h-full"
+          >
+            <Gamepad2
+              className="w-12 h-12 sm:w-16 sm:h-16 text-[#8b5cf6] mb-3 sm:mb-4 group-hover:scale-110 transition-transform shrink-0"
+              strokeWidth={2}
+            />
+            <span className="text-base sm:text-lg font-bold text-gray-800 leading-snug break-keep">
+              보드게임 카탈로그
+            </span>
           </Link>
 
-          <Link href="/expense" className="relative group bg-white rounded-3xl p-10 flex flex-col items-center justify-center shadow-sm border border-gray-100 hover:shadow-md transition-all cursor-pointer aspect-square">
-            {/* 정산 갱신 배지 (오늘/어제 일정 중 is_receipt_updated === true 시) */}
+          <Link
+            href="/expense"
+            className="relative group bg-white rounded-3xl p-5 sm:p-10 flex flex-col items-center justify-center text-center shadow-sm border border-gray-100 hover:shadow-md transition-all cursor-pointer aspect-square w-full h-full"
+          >
+            {/* 정산 갱신 배지 */}
             {showReceiptBadge && (
-              <div className="absolute -top-3 right-6 bg-[#ff3b30] text-white text-xs font-bold px-3 py-1.5 rounded-full shadow-sm z-10">
+              <div className="absolute -top-2.5 right-3 sm:-top-3 sm:right-6 bg-[#ff3b30] text-white text-[11px] sm:text-xs font-bold px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full shadow-sm z-10 whitespace-nowrap">
                 정산 갱신
               </div>
             )}
-            <Receipt className="w-16 h-16 text-[#ff9500] mb-4 group-hover:scale-110 transition-transform" strokeWidth={2} />
-            <span className="text-lg font-bold text-gray-800">정산</span>
+            <Receipt
+              className="w-12 h-12 sm:w-16 sm:h-16 text-[#ff9500] mb-3 sm:mb-4 group-hover:scale-110 transition-transform shrink-0"
+              strokeWidth={2}
+            />
+            <span className="text-base sm:text-lg font-bold text-gray-800 leading-snug break-keep">
+              정산
+            </span>
           </Link>
 
-          <Link href="/food" className="group bg-white rounded-3xl p-10 flex flex-col items-center justify-center shadow-sm border border-gray-100 hover:shadow-md transition-all cursor-pointer aspect-square">
-            <Utensils className="w-16 h-16 text-[#34c759] mb-4 group-hover:scale-110 transition-transform" strokeWidth={2} />
-            <span className="text-lg font-bold text-gray-800">오늘 뭐먹</span>
+          <Link
+            href="/food"
+            className="relative group bg-white rounded-3xl p-5 sm:p-10 flex flex-col items-center justify-center text-center shadow-sm border border-gray-100 hover:shadow-md transition-all cursor-pointer aspect-square w-full h-full"
+          >
+            <Utensils
+              className="w-12 h-12 sm:w-16 sm:h-16 text-[#34c759] mb-3 sm:mb-4 group-hover:scale-110 transition-transform shrink-0"
+              strokeWidth={2}
+            />
+            <span className="text-base sm:text-lg font-bold text-gray-800 leading-snug break-keep">
+              오늘 뭐먹
+            </span>
           </Link>
 
         </div>
       </main>
 
       {/* --- 하단 고정 푸터(Footer) --- */}
-      <footer className="fixed bottom-0 w-full bg-white/90 backdrop-blur-sm border-t border-gray-200 px-6 py-4 flex justify-between items-center z-40">
-        <div className="text-[13px] text-gray-600 font-medium">
+      <footer className="fixed bottom-0 w-full bg-white/90 backdrop-blur-sm border-t border-gray-200 px-4 sm:px-6 py-3.5 sm:py-4 flex justify-between items-center gap-3 z-40">
+        <div className="text-xs sm:text-[13px] text-gray-600 font-medium leading-snug">
           {currentUserId 
             ? `안녕하세요, ${currentUserNickname}님! 오늘 날짜는 ${currentTime} 입니다.`
             : `로그인을 진행해 주세요. 오늘 날짜는 ${currentTime} 입니다.`
@@ -190,17 +222,17 @@ export default function MainPage() {
         
         <button 
           onClick={() => setIsLoginModalOpen(true)}
-          className="flex items-center gap-2 bg-[#1c1c1e] text-white px-5 py-2.5 rounded-lg text-sm font-bold hover:bg-black transition-colors"
+          className="shrink-0 whitespace-nowrap flex items-center gap-1.5 sm:gap-2 bg-[#1c1c1e] text-white px-4 sm:px-5 py-2.5 rounded-lg text-xs sm:text-sm font-bold hover:bg-black transition-colors"
         >
-          <User className="w-4 h-4" />
+          <User className="w-4 h-4 shrink-0" />
           {currentUserId ? '사용자 변경' : '로그인'}
         </button>
       </footer>
 
       {/* --- 로그인 선택 팝업 (모달) --- */}
       {isLoginModalOpen && (
-        <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center backdrop-blur-sm">
-          <div className="bg-white p-8 rounded-2xl shadow-xl w-[320px]">
+        <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center backdrop-blur-sm px-4">
+          <div className="bg-white p-8 rounded-2xl shadow-xl w-full max-w-[320px]">
             <h3 className="text-xl font-bold text-gray-900 mb-6 text-center">GATAN 접속하기</h3>
             <select
               value={currentUserId}
