@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { ChevronLeft, ChevronRight, Home } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Home, UserCheck } from 'lucide-react';
 import { createClient } from '@supabase/supabase-js';
 
 // Supabase 클라이언트 초기화
@@ -30,14 +30,12 @@ const getTodayString = () => {
 
 const formatGameTitle = (title: string) => {
   if (!title) return '';
-  // 정규식을 사용해 괄호 '(' 부터 ')' 까지의 문자를 모두 찾아서 제거하고 양옆 공백을 없앰
   return title.replace(/\s*\(.*?\)/g, '').trim();
 };
 
-// "1234" -> "1~4", "1,2" -> "1~2", "2" -> "2" 로 변환
 const formatBestPlayer = (val: string | number) => {
   if (!val) return '';
-  const str = String(val).replace(/[^0-9]/g, ''); // 숫자만 추출
+  const str = String(val).replace(/[^0-9]/g, '');
   if (str.length > 1) {
     return `${str[0]}~${str[str.length - 1]}`;
   }
@@ -49,11 +47,13 @@ const RsvpSelect = ({
   planId, 
   accountId, 
   initialValue, 
+  disabled = false,
   onStatusChange 
 }: { 
   planId: string; 
   accountId: string; 
   initialValue: string;
+  disabled?: boolean;
   onStatusChange: (newStatus: string) => void;
 }) => {
   const [isUpdating, setIsUpdating] = useState(false);
@@ -65,6 +65,8 @@ const RsvpSelect = ({
   else colorClass = 'text-emerald-600 border-emerald-200 bg-emerald-50';
 
   const handleChange = async (e: React.ChangeEvent<HTMLSelectElement>) => {
+    if (disabled) return;
+
     const newValue = e.target.value;
     setIsUpdating(true);
 
@@ -89,8 +91,14 @@ const RsvpSelect = ({
     <select 
       value={value}
       onChange={handleChange}
-      disabled={isUpdating}
-      className={`w-full p-1 border rounded font-bold text-center outline-none cursor-pointer text-sm transition-colors ${colorClass} ${isUpdating ? 'opacity-50' : ''}`}
+      disabled={isUpdating || disabled}
+      className={`w-full p-1 border rounded font-bold text-center outline-none text-sm transition-colors ${colorClass} ${
+        disabled
+          ? 'opacity-65 cursor-not-allowed'
+          : isUpdating
+          ? 'opacity-50 cursor-wait'
+          : 'cursor-pointer hover:ring-2 hover:ring-indigo-300'
+      }`}
     >
       <option value="PENDING">-</option>
       <option value="O">O</option>
@@ -103,6 +111,7 @@ export default function SchedulePage() {
   const [currentDate, setCurrentDate] = useState(new Date('2026-11-01'));
   const [isLoading, setIsLoading] = useState(true);
   const [todayStr, setTodayStr] = useState('');
+  const [currentUserId, setCurrentUserId] = useState<string>('');
 
   // DB 연동 상태 변수들
   const [users, setUsers] = useState<any[]>([]);
@@ -121,8 +130,11 @@ export default function SchedulePage() {
   const blanks = Array.from({ length: firstDayOfMonth }, (_, i) => i);
 
   useEffect(() => {
-    setCurrentDate(new Date()); // 클라이언트 마운트 직후 실제 '오늘' 날짜로 업데이트
+    setCurrentDate(new Date());
     setTodayStr(getTodayString());
+
+    const savedUserId = localStorage.getItem('gatan_current_user');
+    if (savedUserId) setCurrentUserId(savedUserId);
 
     const fetchData = async () => {
       setIsLoading(true);
@@ -187,7 +199,10 @@ export default function SchedulePage() {
   const handlePrevMonth = () => setCurrentDate(new Date(year, month - 1, 1));
   const handleNextMonth = () => setCurrentDate(new Date(year, month + 1, 1));
 
-  // --- 변경된 달력 날짜 상태 판정 로직 ---
+  // 현재 접속자 정보 조회
+  const currentUser = users.find((u) => String(u.id) === String(currentUserId));
+
+  // --- 달력 날짜 상태 판정 로직 ---
   const getDayStatus = (day: number) => {
     const dateKey = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
     const dayRsvps = rsvps[dateKey];
@@ -264,12 +279,22 @@ export default function SchedulePage() {
 
   return (
     <main className="min-h-screen bg-gray-50 p-6 md:p-12 pb-24">
-      <header className="max-w-6xl mx-auto flex items-center justify-between mb-10">
-        <Link href="/" className="flex items-center gap-2 text-gray-500 hover:text-gray-900 transition-colors">
+      <header className="max-w-6xl mx-auto relative flex flex-wrap items-center justify-between gap-4 mb-10">
+        <Link href="/" className="flex items-center gap-2 text-gray-500 hover:text-gray-900 font-bold transition-colors">
           <Home className="w-5 h-5" /> 메인으로
         </Link>
-        <h1 className="text-4xl font-extrabold text-gray-900 tracking-wider">일정</h1>
-        <div className="w-20" /> 
+        <h1 className="text-3xl md:text-4xl font-extrabold text-gray-900 tracking-wider md:absolute md:left-1/2 md:-translate-x-1/2">
+          일정
+        </h1>
+        <div className="flex items-center gap-2 bg-white px-4 py-2 rounded-xl border border-gray-200 shadow-sm text-sm font-bold text-gray-700">
+          <UserCheck className="w-4 h-4 text-indigo-600" />
+          <span>
+            현재 접속자:{' '}
+            <span className={currentUser ? 'text-indigo-600 font-extrabold' : 'text-gray-400'}>
+              {currentUser ? currentUser.nickname : '미로그인'}
+            </span>
+          </span>
+        </div>
       </header>
 
       <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
@@ -320,30 +345,48 @@ export default function SchedulePage() {
                 </tr>
               </thead>
               <tbody>
-                {users.map(user => (
-                  <tr key={user.id} className="border-b border-gray-100 last:border-0 hover:bg-gray-50">
-                    <td className="p-2 font-semibold text-gray-700 bg-slate-50 border-r border-gray-100 text-sm">
-                      {user.nickname}
-                    </td>
-                    {chunk.map((date, idx) => {
-                      if (!date) return <td key={`empty-td-${chunkIdx}-${idx}`} className="p-1.5 bg-gray-50 border-r border-gray-100 last:border-r-0"></td>;
-                      const planId = plans[date]?.id;
-                      const val = rsvps[date]?.[user.id] || 'PENDING';
-                      return (
-                        <td key={`${user.id}-${date}`} className="p-1.5 border-r border-gray-100 last:border-r-0">
-                          {planId ? (
-                            <RsvpSelect 
-                              planId={planId} accountId={user.id} initialValue={val}
-                              onStatusChange={(newVal) => setRsvps(prev => ({ ...prev, [date]: { ...prev[date], [user.id]: newVal } }))}
-                            />
-                          ) : (
-                            <span className="text-xs text-gray-400">일정 없음</span>
-                          )}
-                        </td>
-                      );
-                    })}
-                  </tr>
-                ))}
+                {users.map(user => {
+                  const isCurrentUser = String(user.id) === String(currentUserId);
+
+                  return (
+                    <tr
+                      key={user.id}
+                      className={`border-b border-gray-100 last:border-0 transition-colors ${
+                        isCurrentUser ? 'bg-indigo-50/40' : 'hover:bg-gray-50'
+                      }`}
+                    >
+                      <td
+                        className={`p-2 border-r border-gray-100 text-sm ${
+                          isCurrentUser
+                            ? 'font-extrabold text-indigo-700 bg-indigo-50/80'
+                            : 'font-semibold text-gray-700 bg-slate-50'
+                        }`}
+                      >
+                        {user.nickname}
+                      </td>
+                      {chunk.map((date, idx) => {
+                        if (!date) return <td key={`empty-td-${chunkIdx}-${idx}`} className="p-1.5 bg-gray-50 border-r border-gray-100 last:border-r-0"></td>;
+                        const planId = plans[date]?.id;
+                        const val = rsvps[date]?.[user.id] || 'PENDING';
+                        return (
+                          <td key={`${user.id}-${date}`} className="p-1.5 border-r border-gray-100 last:border-r-0">
+                            {planId ? (
+                              <RsvpSelect 
+                                planId={planId}
+                                accountId={user.id}
+                                initialValue={val}
+                                disabled={!isCurrentUser}
+                                onStatusChange={(newVal) => setRsvps(prev => ({ ...prev, [date]: { ...prev[date], [user.id]: newVal } }))}
+                              />
+                            ) : (
+                              <span className="text-xs text-gray-400">일정 없음</span>
+                            )}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           ))}
@@ -384,9 +427,7 @@ export default function SchedulePage() {
                 const gameData = boardgamesMap[gameId];
                 const collectionData = collectionMap[gameId];
                 
-                // 한글 이름만 남기기
                 const displayTitle = gameData ? formatGameTitle(gameData.title) : '알 수 없는 게임';
-                // 인원수 포맷팅 (예: 1~2)
                 const bestPlayerText = gameData?.best_player ? formatBestPlayer(gameData.best_player) : '';
 
                 return (
