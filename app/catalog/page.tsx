@@ -213,14 +213,29 @@ export default function CatalogPage() {
 
   return (
     <main className="min-h-screen bg-[#f8f9fa] p-6 md:p-12 pb-24">
-      <header className="max-w-6xl mx-auto relative flex items-center justify-between mb-8">
-        <Link href="/" className="flex items-center gap-2 text-gray-500 hover:text-gray-900 font-bold transition-colors">
-          <Home className="w-5 h-5" /> 메인으로
-        </Link>
-        <h1 className="text-2xl md:text-3xl font-extrabold text-gray-900 text-center">
+      {/* 반응형 헤더: 모바일에서는 상단 '메인으로' + 하단 중앙 타이틀 분리, PC에서는 1줄 중앙 정렬 유지 */}
+      <header className="max-w-6xl mx-auto mb-6 md:mb-8">
+        <div className="relative flex items-center justify-between">
+          <Link
+            href="/"
+            className="flex items-center gap-1.5 text-sm md:text-base text-gray-500 hover:text-gray-900 font-bold transition-colors whitespace-nowrap"
+          >
+            <Home className="w-4 h-4 md:w-5 md:h-5 shrink-0" /> 메인으로
+          </Link>
+
+          {/* PC 전용 중앙 타이틀 */}
+          <h1 className="hidden md:block text-3xl font-extrabold text-gray-900 tracking-tight md:absolute md:left-1/2 md:-translate-x-1/2 whitespace-nowrap">
+            보드게임 카탈로그
+          </h1>
+
+          {/* PC 우측 밸런스용 여백 */}
+          <div className="hidden md:block w-20" />
+        </div>
+
+        {/* 모바일 전용 분리 타이틀 */}
+        <h1 className="md:hidden text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight text-center mt-4">
           보드게임 카탈로그
         </h1>
-        <div className="w-20" />
       </header>
 
       <div className="max-w-6xl mx-auto space-y-6">
