@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Home, Search, PlaySquare, FileText, MonitorPlay, X, Heart } from 'lucide-react';
+import { Home, Search, FileText, BookOpen, Paperclip, X, Heart } from 'lucide-react';
 import { createClient } from '@supabase/supabase-js';
 
 const supabase = createClient(
@@ -19,8 +19,7 @@ type Boardgame = {
   min_play_time_min: number;
   max_play_time_min: number;
   weight: number;
-  rule_video_url: string;
-  is_expansion: boolean; // 피드백 2 반영
+  is_expansion: boolean;
 };
 
 type CollectionGame = {
@@ -40,6 +39,7 @@ export default function CatalogPage() {
   
   const [availableRulebooks, setAvailableRulebooks] = useState<Set<string>>(new Set());
   const [availableSummaries, setAvailableSummaries] = useState<Set<string>>(new Set());
+  const [availableAppendices, setAvailableAppendices] = useState<Set<string>>(new Set());
   
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTag, setSelectedTag] = useState('');
@@ -52,7 +52,7 @@ export default function CatalogPage() {
         const savedUserId = localStorage.getItem('gatan_current_user');
         if (savedUserId) setCurrentUserId(savedUserId);
 
-        // boardgame 테이블의 is_expansion 추가
+        // collect_type이 'COLLECT'이고 catalog_tags가 NULL이 아닌 항목 조회
         const { data: collectionData, error: collectionError } = await supabase
           .from('boardgame_collection')
           .select(`
@@ -60,9 +60,10 @@ export default function CatalogPage() {
             boardgame_id, 
             catalog_tags,
             boardgame (
-              id, title, game_type, best_player, weight, min_play_time_min, max_play_time_min, rule_video_url, is_expansion
+              id, title, game_type, best_player, weight, min_play_time_min, max_play_time_min, is_expansion
             )
           `)
+          .eq('collect_type', 'COLLECT')
           .not('catalog_tags', 'is', null);
 
         if (collectionError) console.error("❌ 카탈로그 조인 에러:", collectionError);
@@ -71,6 +72,15 @@ export default function CatalogPage() {
           setIsLoading(false);
           return;
         }
+
+        // catalog_tags가 빈 배열({})인 경우 제외
+        const validCollections = collectionData.filter((c: any) => {
+          const validTags = Array.isArray(c.catalog_tags)
+            ? c.catalog_tags.filter((tag: string) => tag && tag.trim() !== '')
+            : [];
+          const bg = Array.isArray(c.boardgame) ? c.boardgame[0] : c.boardgame;
+          return validTags.length > 0 && Boolean(bg);
+        });
 
         const { data: playlogData } = await supabase
           .from('boardgame_playlog')
@@ -86,18 +96,28 @@ export default function CatalogPage() {
           });
         }
 
-        const { data: officialFiles } = await supabase.storage.from('gatan-web-storage').list('rule_official', { limit: 1000 });
-        const { data: summaryFiles } = await supabase.storage.from('gatan-web-storage').list('rule_summary', { limit: 1000 });
+        // 스토리지 폴더별 파일 목록 병렬 조회 (룰북, 룰정리, 부록)
+        const [
+          { data: officialFiles },
+          { data: summaryFiles },
+          { data: appendixFiles },
+        ] = await Promise.all([
+          supabase.storage.from('gatan-web-storage').list('rule_official', { limit: 1000 }),
+          supabase.storage.from('gatan-web-storage').list('rule_summary', { limit: 1000 }),
+          supabase.storage.from('gatan-web-storage').list('appendix', { limit: 1000 }),
+        ]);
         
         const offSet = new Set(officialFiles?.map(f => f.name.split('.')[0]) || []);
         const sumSet = new Set(summaryFiles?.map(f => f.name.split('.')[0]) || []);
+        const appSet = new Set(appendixFiles?.map(f => f.name.split('.')[0]) || []);
         setAvailableRulebooks(offSet);
         setAvailableSummaries(sumSet);
+        setAvailableAppendices(appSet);
 
-        const combined: CollectionGame[] = collectionData.map((c: any) => ({
+        const combined: CollectionGame[] = validCollections.map((c: any) => ({
           id: c.id,
           boardgame_id: c.boardgame_id,
-          catalog_tags: c.catalog_tags || [],
+          catalog_tags: c.catalog_tags.filter((tag: string) => tag && tag.trim() !== ''),
           boardgame: Array.isArray(c.boardgame) ? c.boardgame[0] : c.boardgame,
           last_play_date: playDateMap[c.boardgame_id] || null,
         }));
@@ -129,12 +149,12 @@ export default function CatalogPage() {
       );
     }
 
-    // 피드백 3: 플레이 날짜 정렬 시 NULL 데이터 일시적 제외
+    // 플레이 날짜 정렬 시 NULL 데이터 일시적 제외
     if (sortOption === 'recent' || sortOption === 'oldest') {
       result = result.filter(g => g.last_play_date !== null);
     }
 
-    // 피드백 4: 2차 정렬 기준(이름순) 반영
+    // 2차 정렬 기준(이름순) 반영
     result.sort((a, b) => {
       const titleA = a.boardgame.title;
       const titleB = b.boardgame.title;
@@ -193,16 +213,14 @@ export default function CatalogPage() {
 
   return (
     <main className="min-h-screen bg-[#f8f9fa] p-6 md:p-12 pb-24">
-      <header className="max-w-6xl mx-auto flex items-center justify-between mb-8">
+      <header className="max-w-6xl mx-auto relative flex items-center justify-between mb-8">
         <Link href="/" className="flex items-center gap-2 text-gray-500 hover:text-gray-900 font-bold transition-colors">
           <Home className="w-5 h-5" /> 메인으로
         </Link>
-        <h1 className="text-3xl font-extrabold text-gray-900 absolute left-1/2 transform -translate-x-1/2">
+        <h1 className="text-2xl md:text-3xl font-extrabold text-gray-900 text-center">
           보드게임 카탈로그
         </h1>
-        <button className="bg-indigo-600 text-white px-4 py-2 rounded-lg font-bold text-sm opacity-80 cursor-not-allowed">
-          🏆 티어리스트 생성 (향후 구현)
-        </button>
+        <div className="w-20" />
       </header>
 
       <div className="max-w-6xl mx-auto space-y-6">
@@ -275,7 +293,6 @@ export default function CatalogPage() {
                         {mainGenre}
                       </span>
                     )}
-                    {/* 피드백 2: DB의 is_expansion 값을 체크하여 별도의 색상으로 출력 */}
                     {game.is_expansion && (
                       <span className="bg-[#475569] text-white text-[11px] font-bold px-2 py-1 rounded">
                         확장
@@ -290,30 +307,34 @@ export default function CatalogPage() {
                   </button>
                 </div>
 
-                <div className="relative w-full aspect-square bg-gray-50 flex items-center justify-center p-4">
+                {/* 모든 게임 카드의 이미지 세로 높이를 h-52(208px)로 통일 */}
+                <div className="relative w-full h-52 bg-slate-50/80 border-y border-gray-100 flex items-center justify-center p-4">
                   <img 
                     src={getStorageUrl('images', game.id, 'webp')} 
                     onError={(e) => {
-                      (e.target as HTMLImageElement).src = getStorageUrl('images', game.id, 'png');
+                      const target = e.target as HTMLImageElement;
+                      if (!target.src.endsWith('.png')) {
+                        target.src = getStorageUrl('images', game.id, 'png');
+                      }
                     }}
                     alt={game.title}
-                    className="object-contain w-full h-full drop-shadow-lg group-hover:scale-105 transition-transform duration-300"
+                    className="object-contain max-w-full max-h-full drop-shadow-md group-hover:scale-105 transition-transform duration-300"
                   />
                 </div>
 
                 <div className="p-5 flex flex-col flex-1 text-center">
-                  <h3 className="text-xl font-extrabold text-gray-900 mb-1">
+                  <h3 className="text-lg font-extrabold text-gray-900 mb-1 leading-snug">
                     {formatTitle(game.title)}
                   </h3>
                   
-                  {/* 피드백 1: bestPlayerText가 빈 값일 경우 전체 영역을 숨김 */}
                   {bestPlayerText && (
-                    <div className="text-sm font-bold text-gray-400 mb-4">
+                    <div className="text-sm font-bold text-gray-400 mb-3">
                       추천 {bestPlayerText}
                     </div>
                   )}
                   
-                  <div className="flex flex-wrap justify-center gap-1.5 mb-5 mt-auto">
+                  {/* 추천 인원 바로 아래에 일정한 간격으로 태그 배치 */}
+                  <div className="flex flex-wrap justify-center gap-1.5 mb-4 mt-1">
                     {item.catalog_tags?.map(tag => (
                       <button 
                         key={tag}
@@ -325,12 +346,14 @@ export default function CatalogPage() {
                     ))}
                   </div>
 
-                  <div className="flex justify-between items-center text-xs font-bold text-gray-500 pt-3 border-t border-gray-100">
+                  {/* 하단 시간/웨이트 바를 카드 바닥으로 정렬 */}
+                  <div className="mt-auto flex justify-between items-center text-xs font-bold text-gray-500 pt-3 border-t border-gray-100">
                     <span>시간: {playTimeText}분</span>
                     <span>웨이트: {game.weight}</span>
                   </div>
                 </div>
 
+                {/* 하단 3버튼: 룰북 / 룰정리 / 부록 */}
                 <div className="grid grid-cols-3 bg-[#1e293b] text-white">
                   <button 
                     disabled={!availableRulebooks.has(game.id)}
@@ -340,18 +363,18 @@ export default function CatalogPage() {
                     <FileText className="w-3.5 h-3.5" /> 룰북
                   </button>
                   <button 
-                    disabled={!game.rule_video_url}
-                    onClick={() => game.rule_video_url ? window.open(game.rule_video_url) : undefined}
-                    className="flex items-center justify-center gap-1.5 py-3 text-[11px] font-bold border-r border-gray-600 disabled:opacity-30 hover:bg-slate-700 transition-colors"
-                  >
-                    <MonitorPlay className="w-3.5 h-3.5" /> 룰영상
-                  </button>
-                  <button 
                     disabled={!availableSummaries.has(game.id)}
                     onClick={() => window.open(getStorageUrl('rule_summary', game.id, 'pdf'))}
+                    className="flex items-center justify-center gap-1.5 py-3 text-[11px] font-bold border-r border-gray-600 disabled:opacity-30 hover:bg-slate-700 transition-colors"
+                  >
+                    <BookOpen className="w-3.5 h-3.5" /> 룰정리
+                  </button>
+                  <button 
+                    disabled={!availableAppendices.has(game.id)}
+                    onClick={() => window.open(getStorageUrl('appendix', game.id, 'pdf'))}
                     className="flex items-center justify-center gap-1.5 py-3 text-[11px] font-bold disabled:opacity-30 hover:bg-slate-700 transition-colors"
                   >
-                    <PlaySquare className="w-3.5 h-3.5" /> 룰정리
+                    <Paperclip className="w-3.5 h-3.5" /> 부록
                   </button>
                 </div>
               </div>
