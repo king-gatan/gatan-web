@@ -40,10 +40,10 @@ function isTempClosed(dayOff: string[] | string | null | undefined): boolean {
   return ALL_DAYS.every((day) => days.includes(day));
 }
 
-// 화면 표시용 휴무일 텍스트 변환 (실제 칼럼명 타입에 맞게 사용)
+// 화면 표시용 휴무일 텍스트 변환
 function formatDayOff(dayOff: string[] | string | null | undefined): string {
   if (!dayOff || (Array.isArray(dayOff) && dayOff.length === 0)) {
-    return '연중무휴'; // 기존에 비어있을 때 표시하던 텍스트로 맞춰주세요
+    return '연중무휴';
   }
   if (isTempClosed(dayOff)) {
     return '임시휴업';
@@ -185,18 +185,15 @@ export default function FoodPage() {
                           
                           <div className="flex items-center gap-2 text-sm text-gray-600 font-medium">
                             <CalendarX className="w-4 h-4 text-red-500" />
-                            휴무일: 
-                            {/* 수정 후 예시 (임시휴업일 때 강조 스타일 적용) */}
+                            휴무일:{' '}
                             <span
                               className={
-                                isTempClosed(item.day_off)
-                                  ? 'text-red-600 font-bold'
-                                  : 'text-gray-600'
+                                isTempClosed(res.day_off)
+                                  ? 'font-bold text-red-600'
+                                  : 'font-bold text-gray-800'
                               }
                             >
-                              {isTempClosed(item.day_off)
-                                ? '임시휴업'
-                                : `휴무일: ${formatDayOff(item.day_off)}`}
+                              {formatDayOff(res.day_off)}
                             </span>
                           </div>
                         </div>
