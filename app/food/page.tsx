@@ -117,20 +117,34 @@ export default function FoodPage() {
   if (isLoading) return <div className="min-h-screen flex items-center justify-center font-bold text-gray-500">맛집 데이터를 불러오는 중입니다...</div>;
 
   return (
-    <main className="min-h-screen bg-[#f8f9fa] p-6 md:p-12 pb-24">
-      {/* 헤더 */}
-      <header className="max-w-7xl mx-auto flex items-center justify-between mb-10">
-        <Link href="/" className="flex items-center gap-2 text-gray-500 hover:text-gray-900 font-bold transition-colors">
-          <Home className="w-5 h-5" /> 메인으로
-        </Link>
-        <h1 className="text-3xl font-extrabold text-gray-900 absolute left-1/2 transform -translate-x-1/2 flex items-center gap-3">
-          <Utensils className="w-8 h-8 text-[#00c885]" /> 오늘 뭐먹
+    <main className="min-h-screen bg-[#f8f9fa] p-4 sm:p-6 md:p-12 pb-24">
+      {/* 반응형 헤더: 모바일에서는 상단 '메인으로' + 하단 중앙 타이틀 분리, PC에서는 1줄 중앙 정렬 유지 */}
+      <header className="max-w-7xl mx-auto mb-6 md:mb-10">
+        <div className="relative flex items-center justify-between">
+          <Link
+            href="/"
+            className="flex items-center gap-1.5 text-sm md:text-base text-gray-500 hover:text-gray-900 font-bold transition-colors whitespace-nowrap"
+          >
+            <Home className="w-4 h-4 md:w-5 md:h-5 shrink-0" /> 메인으로
+          </Link>
+
+          {/* PC 전용 중앙 타이틀 */}
+          <h1 className="hidden md:flex text-3xl font-extrabold text-gray-900 md:absolute md:left-1/2 md:-translate-x-1/2 items-center gap-3 whitespace-nowrap">
+            <Utensils className="w-8 h-8 text-[#00c885] shrink-0" /> 오늘 뭐먹
+          </h1>
+
+          {/* PC 우측 밸런스용 여백 */}
+          <div className="hidden md:block w-24" />
+        </div>
+
+        {/* 모바일 전용 분리 타이틀 */}
+        <h1 className="md:hidden text-2xl sm:text-3xl font-extrabold text-gray-900 flex items-center justify-center gap-2.5 mt-4">
+          <Utensils className="w-7 h-7 text-[#00c885] shrink-0" /> 오늘 뭐먹
         </h1>
-        <div className="w-24" /> {/* 중앙 정렬 맞춤용 */}
       </header>
 
       {/* 메인 레이아웃 (왼쪽: 식당 리스트, 오른쪽: 방문 이력) */}
-      <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-6 md:gap-8">
         
         {/* 왼쪽 영역 (식당 리스트 - 2칸 차지) */}
         <div className="lg:col-span-2 space-y-6">
@@ -139,19 +153,19 @@ export default function FoodPage() {
           <div className="flex bg-white rounded-2xl shadow-sm border border-gray-200 p-2 gap-2">
             <button
               onClick={() => setActiveTab('충북대')}
-              className={`flex-1 py-3 font-bold rounded-xl flex justify-center items-center gap-2 transition-all ${
+              className={`flex-1 py-3 px-2 text-sm sm:text-base font-bold rounded-xl flex justify-center items-center gap-1.5 sm:gap-2 transition-all whitespace-nowrap ${
                 activeTab === '충북대' ? 'bg-[#1c2331] text-white shadow-md' : 'text-gray-500 hover:bg-gray-50'
               }`}
             >
-              <MapPin className="w-4 h-4" /> 충북대 맛집
+              <MapPin className="w-4 h-4 shrink-0" /> 충북대 맛집
             </button>
             <button
               onClick={() => setActiveTab('성안길')}
-              className={`flex-1 py-3 font-bold rounded-xl flex justify-center items-center gap-2 transition-all ${
+              className={`flex-1 py-3 px-2 text-sm sm:text-base font-bold rounded-xl flex justify-center items-center gap-1.5 sm:gap-2 transition-all whitespace-nowrap ${
                 activeTab === '성안길' ? 'bg-[#1c2331] text-white shadow-md' : 'text-gray-500 hover:bg-gray-50'
               }`}
             >
-              <MapPin className="w-4 h-4" /> 성안길 맛집
+              <MapPin className="w-4 h-4 shrink-0" /> 성안길 맛집
             </button>
           </div>
 
@@ -159,8 +173,8 @@ export default function FoodPage() {
           {Object.keys(groupedRestaurants).length > 0 ? (
             Object.entries(groupedRestaurants).map(([foodType, resList]) => (
               <section key={foodType} className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
-                <div className="bg-[#f1f5f9] px-6 py-4 border-b border-gray-200 flex items-center gap-2">
-                  <span className="text-xl font-extrabold text-slate-800">{foodType}</span>
+                <div className="bg-[#f1f5f9] px-5 sm:px-6 py-3.5 sm:py-4 border-b border-gray-200 flex items-center gap-2">
+                  <span className="text-lg sm:text-xl font-extrabold text-slate-800">{foodType}</span>
                   <span className="bg-slate-200 text-slate-600 text-xs font-bold px-2 py-1 rounded-full">
                     {resList.length}
                   </span>
@@ -170,21 +184,21 @@ export default function FoodPage() {
                   {resList.map((res, idx) => (
                     <div 
                       key={res.id} 
-                      className={`p-6 border-b border-gray-100 hover:bg-[#fafafa] transition-colors flex flex-col justify-between ${
+                      className={`p-5 sm:p-6 border-b border-gray-100 hover:bg-[#fafafa] transition-colors flex flex-col justify-between ${
                         idx % 2 === 0 ? 'md:border-r' : ''
                       }`}
                     >
                       <div>
-                        <h3 className="text-xl font-black text-gray-900 mb-4">{res.title}</h3>
+                        <h3 className="text-lg sm:text-xl font-black text-gray-900 mb-3.5 sm:mb-4">{res.title}</h3>
                         
                         <div className="space-y-2.5 mb-5">
                           <div className="flex items-center gap-2 text-sm text-gray-600 font-medium">
-                            <Clock className="w-4 h-4 text-orange-500" />
+                            <Clock className="w-4 h-4 text-orange-500 shrink-0" />
                             라스트 오더: <span className="font-bold text-gray-800">{formatTime(res.last_order_time)}</span>
                           </div>
                           
                           <div className="flex items-center gap-2 text-sm text-gray-600 font-medium">
-                            <CalendarX className="w-4 h-4 text-red-500" />
+                            <CalendarX className="w-4 h-4 text-red-500 shrink-0" />
                             휴무일:{' '}
                             <span
                               className={
@@ -202,7 +216,7 @@ export default function FoodPage() {
                       {/* 시그니처 메뉴 태그 */}
                       {res.signature_menu && res.signature_menu.length > 0 && (
                         <div className="mt-auto pt-4 border-t border-gray-50 flex flex-wrap gap-1.5 items-start">
-                          <ChefHat className="w-4 h-4 text-indigo-500 mt-0.5" />
+                          <ChefHat className="w-4 h-4 text-indigo-500 mt-0.5 shrink-0" />
                           {res.signature_menu.map(menu => (
                             <span key={menu} className="bg-indigo-50 text-indigo-600 text-[11px] font-bold px-2 py-1 rounded">
                               {menu}
@@ -224,9 +238,9 @@ export default function FoodPage() {
 
         {/* 오른쪽 영역 (방문 이력 - 1칸 차지) */}
         <aside className="lg:col-span-1">
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 sticky top-6">
-            <h2 className="text-lg font-extrabold text-slate-800 mb-6 flex items-center gap-2 border-b border-gray-100 pb-4">
-              <History className="w-5 h-5 text-blue-500" /> 모임 방문 이력
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-5 sm:p-6 sticky top-6">
+            <h2 className="text-lg font-extrabold text-slate-800 mb-5 sm:mb-6 flex items-center gap-2 border-b border-gray-100 pb-4">
+              <History className="w-5 h-5 text-blue-500 shrink-0" /> 모임 방문 이력
             </h2>
             
             <div className="space-y-4 max-h-[600px] overflow-y-auto pr-2 custom-scrollbar">

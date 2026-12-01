@@ -249,7 +249,7 @@ export default function ReceiptPage() {
             </button>
             
             <h2 className="text-base sm:text-xl md:text-2xl font-bold text-indigo-900 text-center break-keep">
-              {targetDate} 정산 내역
+              {targetDate}
             </h2>
             
             <button 
