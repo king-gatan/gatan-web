@@ -10,6 +10,9 @@ const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
 const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
 const supabase = createClient(supabaseUrl, supabaseKey);
 
+// 모임장 계정 ID
+const LEADER_ACCOUNT_ID = 'e6c0242a-fd9c-42ff-ae74-8347fe7605f0';
+
 // --- 유틸리티 함수 ---
 const chunkArray = (arr: any[], size: number) => {
   return Array.from({ length: Math.ceil(arr.length / size) }, (v, i) =>
@@ -31,7 +34,7 @@ const formatGameTitle = (title: string) => {
   return title.replace(/\s*\(.*?\)/g, '').trim();
 };
 
-// 👇 새로 추가할 함수: "1234" -> "1~4", "1,2" -> "1~2", "2" -> "2" 로 변환
+// "1234" -> "1~4", "1,2" -> "1~2", "2" -> "2" 로 변환
 const formatBestPlayer = (val: string | number) => {
   if (!val) return '';
   const str = String(val).replace(/[^0-9]/g, ''); // 숫자만 추출
@@ -97,10 +100,9 @@ const RsvpSelect = ({
 };
 
 export default function SchedulePage() {
-  //const [currentDate, setCurrentDate] = useState(new Date()); 
   const [currentDate, setCurrentDate] = useState(new Date('2026-11-01'));
   const [isLoading, setIsLoading] = useState(true);
-  const [todayStr, setTodayStr] = useState(''); //추가
+  const [todayStr, setTodayStr] = useState('');
 
   // DB 연동 상태 변수들
   const [users, setUsers] = useState<any[]>([]);
@@ -119,9 +121,8 @@ export default function SchedulePage() {
   const blanks = Array.from({ length: firstDayOfMonth }, (_, i) => i);
 
   useEffect(() => {
-    
     setCurrentDate(new Date()); // 클라이언트 마운트 직후 실제 '오늘' 날짜로 업데이트
-    setTodayStr(getTodayString()); // 👇 이 줄 추가
+    setTodayStr(getTodayString());
 
     const fetchData = async () => {
       setIsLoading(true);
@@ -134,7 +135,7 @@ export default function SchedulePage() {
       const gMap: Record<string, any> = {};
       if (gamesData) {
         gamesData.forEach(g => {
-          gMap[String(g.id)] = g; // 이제 이름 문자열이 아닌 객체 통째로 저장
+          gMap[String(g.id)] = g;
         });
         setBoardgamesMap(gMap);
       }
@@ -142,7 +143,7 @@ export default function SchedulePage() {
       // 3. 보드게임 컬렉션 테이블 (카탈로그 태그)
       const { data: collectionData, error: collError } = await supabase.from('boardgame_collection').select('boardgame_id, catalog_tags');
       
-      if (collError) console.error("컬렉션 테이블 로드 에러:", collError); // 에러 확인용
+      if (collError) console.error("컬렉션 테이블 로드 에러:", collError);
 
       const cMap: Record<string, any> = {};
       if (collectionData) {
@@ -186,26 +187,53 @@ export default function SchedulePage() {
   const handlePrevMonth = () => setCurrentDate(new Date(year, month - 1, 1));
   const handleNextMonth = () => setCurrentDate(new Date(year, month + 1, 1));
 
+  // --- 변경된 달력 날짜 상태 판정 로직 ---
   const getDayStatus = (day: number) => {
     const dateKey = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
     const dayRsvps = rsvps[dateKey];
     if (!dayRsvps) return null;
-    
-    let oCount = 0;
-    let xCount = 0;
-    Object.values(dayRsvps).forEach(status => {
-      if (status === 'O') oCount++;
-      if (status === 'X') xCount++;
-    });
 
-    if (oCount >= 3) return '3인';
-    if (oCount === 2) return '2인';
-    if (xCount > 0 && oCount === 0) return 'X';
+    const leaderStatus = dayRsvps[LEADER_ACCOUNT_ID];
+
+    // 1. 모임장이 'X'를 표시한 경우 -> 'X'
+    if (leaderStatus === 'X') return 'X';
+
+    // 모임장이 'O'가 아니면('PENDING' 등) 모임이 열리지 않음
+    if (leaderStatus !== 'O') return null;
+
+    // 남은 모임원들의 참석 상태 집계
+    const otherMembers = users.filter((u) => u.id !== LEADER_ACCOUNT_ID);
+    const otherStatuses =
+      otherMembers.length > 0
+        ? otherMembers.map((u) => dayRsvps[u.id] || 'PENDING')
+        : Object.entries(dayRsvps)
+            .filter(([accountId]) => accountId !== LEADER_ACCOUNT_ID)
+            .map(([, status]) => status);
+
+    const otherOCount = otherStatuses.filter((status) => status === 'O').length;
+
+    // 3. 모임장이 'O'이고, 남은 모임원이 모두 'O'를 표시한 경우 -> '3인'
+    if (otherMembers.length > 0 && otherOCount === otherMembers.length) {
+      return '3인';
+    }
+    if (otherMembers.length === 0 && otherOCount >= 2) {
+      return '3인';
+    }
+
+    // 2. 모임장이 'O'이고, 남은 모임원 중 1명이 'O'이며, 해당 날짜에 line_up이 존재하는 경우 -> '2인'
+    const plan = plans[dateKey];
+    const hasLineUp =
+      Array.isArray(plan?.line_up) &&
+      plan.line_up.filter((item: any) => item !== null && String(item).trim() !== '').length > 0;
+
+    if (otherOCount === 1 && hasLineUp) {
+      return '2인';
+    }
+
     return null;
   };
 
-  // --- 요구사항 1: 월별 데이터 동적 분할 및 빈칸 처리 ---
-  // 현재 달력에 표시된 '월'과 일치하는 데이터만 필터링
+  // --- 월별 데이터 동적 분할 및 빈칸 처리 ---
   const currentMonthDates = Object.keys(plans)
     .filter(date => {
       const [y, m] = date.split('-');
@@ -214,24 +242,21 @@ export default function SchedulePage() {
     .sort();
 
   const totalDates = currentMonthDates.length;
-  // 10개 초과면 한 줄에 5개씩 (3줄 이상), 10개 이하면 절반으로 나눔 (홀수면 위가 1개 더 많음)
   const chunkSize = totalDates > 10 ? 5 : Math.ceil(totalDates / 2) || 1; 
   
-  // 배열을 자른 뒤, 빈 공간을 null로 채워 넣어 테이블의 UI 규격을 일정하게 맞춤
   const rawChunks = totalDates > 0 ? chunkArray(currentMonthDates, chunkSize) : [];
   const paddedChunks = rawChunks.map(chunk => {
     const padCount = chunkSize - chunk.length;
     return padCount > 0 ? [...chunk, ...Array(padCount).fill(null)] : chunk;
   });
 
-  // --- 요구사항 2: 다가오는 미래의 확정된 라인업 ---
+  // --- 다가오는 미래의 확정된 라인업 ---
   const upcomingConfirmedPlans = todayStr 
     ? Object.values(plans)
         .filter(p => p.meeting_date >= todayStr && Array.isArray(p.line_up) && p.line_up.length > 0)
         .sort((a, b) => a.meeting_date.localeCompare(b.meeting_date))
     : [];
   
-  // 가장 가까운 미래 일정 1개 추출
   const nextConfirmedPlan = upcomingConfirmedPlans.length > 0 ? upcomingConfirmedPlans[0] : null;
 
   if (isLoading) return <div className="min-h-screen flex items-center justify-center font-bold text-gray-500">데이터를 불러오는 중입니다...</div>;
@@ -372,20 +397,14 @@ export default function SchedulePage() {
                     {gameData && (
                       <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-3 w-64 p-3 bg-gray-900 text-white text-sm rounded-xl shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-20 pointer-events-none">
                         
-                        {/* 피드백 2: 툴팁 제목도 한글명만 출력 */}
                         <div className="font-bold text-indigo-300 mb-2 border-b border-gray-700 pb-1">
                           {displayTitle}
                         </div>
                         
                         <ul className="text-gray-200 space-y-1.5 text-xs mb-3">
                           {gameData.game_type && <li>🏷️ 타입: {gameData.game_type}</li>}
-                          
-                          {/* 피드백 1: 1~2인 포맷으로 출력 */}
                           {bestPlayerText && <li>👥 추천 인원: {bestPlayerText}인</li>}
-                          
                           {gameData.weight && <li>🧠 웨이트: {gameData.weight} / 5</li>}
-                          
-                          {/* 피드백 3: 태그 배열 안전한 출력 (배열인지 체크) */}
                           {collectionData?.catalog_tags && Array.isArray(collectionData.catalog_tags) && collectionData.catalog_tags.length > 0 && (
                             <li>🔖 태그: {collectionData.catalog_tags.join(', ')}</li>
                           )}
