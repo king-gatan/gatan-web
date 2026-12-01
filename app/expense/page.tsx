@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Home, Star, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Home, Star, ChevronLeft, ChevronRight, UserCheck } from 'lucide-react';
 import { createClient } from '@supabase/supabase-js';
 
 const supabase = createClient(
@@ -60,11 +60,11 @@ export default function ReceiptPage() {
         .from('gatan_plan')
         .select('id, meeting_date')
         .eq('is_receipt_updated', true)
-        .order('meeting_date', { ascending: false }); // 내림차순(최신이 0번 인덱스)
+        .order('meeting_date', { ascending: false });
 
       if (planData && planData.length > 0) {
         setValidPlans(planData);
-        setCurrentPlanIndex(0); // 화면에 처음 접속하면 무조건 0번(가장 최신)을 띄움
+        setCurrentPlanIndex(0);
         setTargetDate(planData[0].meeting_date);
         setTargetPlanId(planData[0].id);
       }
@@ -115,7 +115,6 @@ export default function ReceiptPage() {
         .eq('play_date', targetDate);
 
       if (playData) {
-        // 💡 [핵심 해결] 플레이로그를 가져온 직후, 이 게임들에 대한 '내 평점'도 한 번에 가져옵니다.
         const ratingsMap: Record<string, number> = {};
 
         if (currentAccountId && playData.length > 0) {
@@ -128,12 +127,11 @@ export default function ReceiptPage() {
 
           if (ratingData) {
             ratingData.forEach(r => {
-              ratingsMap[r.playlog_id] = r.rating; // { '플레이로그id': 5점 } 형태로 저장
+              ratingsMap[r.playlog_id] = r.rating;
             });
           }
         }
 
-        // 게임 목록과 평점을 하나로 예쁘게 조립
         const formattedPlaylogs: Playlog[] = playData.map((item: any) => ({
           id: item.id,
           boardgame_id: item.boardgame_id,
@@ -142,7 +140,7 @@ export default function ReceiptPage() {
               ? item.boardgame[0]?.title 
               : item.boardgame?.title || '알 수 없는 게임'
           },
-          myRating: ratingsMap[item.id] || 0 // DB에 평점이 있으면 넣고, 없으면 0점
+          myRating: ratingsMap[item.id] || 0
         }));
         
         setPlaylogs(formattedPlaylogs);
@@ -150,11 +148,10 @@ export default function ReceiptPage() {
     };
 
     fetchReceiptDetails();
-  }, [targetPlanId, targetDate, currentAccountId]); // 💡 현재 접속자가 바뀔 때도 즉시 다시 가져오도록 추가됨
+  }, [targetPlanId, targetDate, currentAccountId]);
 
   // --- 날짜 이동 핸들러 ---
   const handlePrevDate = () => {
-    // 인덱스가 커질수록 과거 날짜임
     if (currentPlanIndex < validPlans.length - 1) {
       const newIndex = currentPlanIndex + 1;
       setCurrentPlanIndex(newIndex);
@@ -164,7 +161,6 @@ export default function ReceiptPage() {
   };
 
   const handleNextDate = () => {
-    // 인덱스가 작아질수록 최신 날짜임
     if (currentPlanIndex > 0) {
       const newIndex = currentPlanIndex - 1;
       setCurrentPlanIndex(newIndex);
@@ -180,7 +176,6 @@ export default function ReceiptPage() {
       return;
     }
     
-    // update() 대신 upsert()를 사용합니다.
     const { error } = await supabase
       .from('boardgame_playlog_ratings')
       .upsert(
@@ -189,7 +184,7 @@ export default function ReceiptPage() {
           account_id: currentAccountId, 
           rating: ratingVal 
         },
-        { onConflict: 'playlog_id,account_id' } // UNIQUE 제약 조건을 기준으로 중복 판단
+        { onConflict: 'playlog_id,account_id' }
       );
 
     if (error) {
@@ -204,79 +199,96 @@ export default function ReceiptPage() {
   if (isLoading) return <div className="min-h-screen flex items-center justify-center font-bold text-gray-500">데이터를 불러오는 중입니다...</div>;
 
   return (
-    <main className="min-h-screen bg-gray-50 p-6 md:p-12 pb-24">
-      {/* 현재 접속자 정보 */}
-      <div className="max-w-4xl mx-auto mb-6 flex justify-end">
-        <div className="bg-white px-4 py-2 rounded-xl shadow-sm border border-gray-200 flex items-center gap-3">
-          <span className="text-sm font-bold text-gray-600">👤 현재 접속자 :</span>
-          {currentAccountId ? (
-            <span className="text-sm font-bold text-indigo-600 bg-indigo-50 px-2 py-1 rounded">
-              {currentUserNickname}
-            </span>
-          ) : (
-            <span className="text-sm font-bold text-red-500">로그인 필요</span>
-          )}
-        </div>
-      </div>
+    <main className="min-h-screen bg-gray-50 p-4 sm:p-6 md:p-12 pb-24">
+      {/* 반응형 헤더: 모바일에서는 상단 유틸리티 바 + 하단 중앙 타이틀로 분리, PC에서는 1줄 중앙 정렬 유지 */}
+      <header className="max-w-4xl mx-auto mb-6 md:mb-10">
+        <div className="relative flex items-center justify-between">
+          <Link
+            href="/"
+            className="flex items-center gap-1.5 text-sm md:text-base text-gray-500 hover:text-gray-900 font-bold transition-colors whitespace-nowrap"
+          >
+            <Home className="w-4 h-4 md:w-5 md:h-5 shrink-0" /> 메인으로
+          </Link>
 
-      <header className="max-w-4xl mx-auto flex items-center justify-between mb-8">
-        <Link href="/" className="flex items-center gap-2 text-gray-500 hover:text-gray-900 transition-colors">
-          <Home className="w-5 h-5" /> 메인으로
-        </Link>
-        <h1 className="text-3xl font-extrabold text-gray-900">정산 및 평가</h1>
-        <div className="w-20" /> 
+          {/* PC 전용 중앙 타이틀 */}
+          <h1 className="hidden md:block text-3xl font-extrabold text-gray-900 md:absolute md:left-1/2 md:-translate-x-1/2 whitespace-nowrap">
+            정산 및 평가
+          </h1>
+
+          {/* 현재 접속자 배지 */}
+          <div className="bg-white px-3 py-1.5 md:px-4 md:py-2 rounded-xl shadow-sm border border-gray-200 flex items-center gap-1.5 md:gap-2 whitespace-nowrap">
+            <UserCheck className="w-3.5 h-3.5 md:w-4 md:h-4 text-indigo-600 shrink-0" />
+            <span className="text-xs md:text-sm font-bold text-gray-600">현재 접속자 :</span>
+            {currentAccountId ? (
+              <span className="text-xs md:text-sm font-extrabold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded">
+                {currentUserNickname}
+              </span>
+            ) : (
+              <span className="text-xs md:text-sm font-bold text-red-500">로그인 필요</span>
+            )}
+          </div>
+        </div>
+
+        {/* 모바일 전용 분리 타이틀 */}
+        <h1 className="md:hidden text-2xl sm:text-3xl font-extrabold text-gray-900 text-center mt-5">
+          정산 및 평가
+        </h1>
       </header>
 
       {validPlans.length > 0 ? (
-        <div className="max-w-4xl mx-auto space-y-8">
+        <div className="max-w-4xl mx-auto space-y-6 md:space-y-8">
           
           {/* --- 날짜 내비게이션 컨트롤 --- */}
-          <div className="flex items-center justify-between bg-white rounded-2xl shadow-sm border border-gray-200 p-4">
+          <div className="flex items-center justify-between gap-2 bg-white rounded-2xl shadow-sm border border-gray-200 px-3 py-3.5 sm:p-4">
             <button 
               onClick={handlePrevDate}
               disabled={currentPlanIndex === validPlans.length - 1}
-              className="flex items-center gap-1 px-4 py-2 text-sm font-bold text-gray-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg disabled:opacity-30 disabled:hover:bg-transparent disabled:cursor-not-allowed transition-all"
+              className="shrink-0 whitespace-nowrap flex items-center gap-1 px-2.5 py-2 sm:px-4 text-xs sm:text-sm font-bold text-gray-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg disabled:opacity-30 disabled:hover:bg-transparent disabled:cursor-not-allowed transition-all"
             >
-              <ChevronLeft className="w-5 h-5" /> 이전 날짜
+              <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" /> 이전 날짜
             </button>
             
-            <h2 className="text-2xl font-bold text-indigo-900">
+            <h2 className="text-base sm:text-xl md:text-2xl font-bold text-indigo-900 text-center break-keep">
               {targetDate} 정산 내역
             </h2>
             
             <button 
               onClick={handleNextDate}
               disabled={currentPlanIndex === 0}
-              className="flex items-center gap-1 px-4 py-2 text-sm font-bold text-gray-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg disabled:opacity-30 disabled:hover:bg-transparent disabled:cursor-not-allowed transition-all"
+              className="shrink-0 whitespace-nowrap flex items-center gap-1 px-2.5 py-2 sm:px-4 text-xs sm:text-sm font-bold text-gray-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg disabled:opacity-30 disabled:hover:bg-transparent disabled:cursor-not-allowed transition-all"
             >
-              다음 날짜 <ChevronRight className="w-5 h-5" />
+              다음 날짜 <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
             </button>
           </div>
 
           {/* 정산 요약 영역 */}
-          <section className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
+          <section className="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 sm:p-6">
             <div className="overflow-x-auto">
               <table className="w-full text-center table-auto border-collapse">
                 <thead>
-                  <tr className="bg-slate-50 border-b-2 border-slate-200 text-sm text-slate-600">
-                    <th className="p-3 font-bold">이름</th>
-                    <th className="p-3 font-bold text-blue-600">최종 정산금액</th>
-                    <th className="p-3 font-medium text-xs text-gray-400">상세 내역</th>
+                  <tr className="bg-slate-50 border-b-2 border-slate-200 text-xs sm:text-sm text-slate-600">
+                    <th className="py-3 px-2.5 sm:p-3 font-bold whitespace-nowrap">이름</th>
+                    <th className="py-3 px-2.5 sm:p-3 font-bold text-blue-600 whitespace-nowrap">최종 정산금액</th>
+                    <th className="py-3 px-2.5 sm:p-3 font-medium text-xs text-gray-400 whitespace-nowrap">상세 내역</th>
                   </tr>
                 </thead>
                 <tbody>
                   {expenses.map((exp, idx) => (
                     <tr key={idx} className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
-                      <td className="p-4 font-bold text-gray-800">{exp.nickname}</td>
-                      <td className="p-4 font-extrabold text-lg text-blue-600">
+                      <td className="py-3.5 px-2.5 sm:p-4 font-bold text-sm sm:text-base text-gray-800 whitespace-nowrap">
+                        {exp.nickname}
+                      </td>
+                      <td className="py-3.5 px-2.5 sm:p-4 font-extrabold text-sm sm:text-lg text-blue-600 whitespace-nowrap">
                         {exp.total.toLocaleString()}원
                       </td>
-                      <td className="p-4 text-xs text-gray-500 text-left w-1/2">
-                        {Object.entries(exp.details).map(([cat, price]) => (
-                          <span key={cat} className="inline-block mr-3 mb-1 bg-gray-100 px-2 py-1 rounded">
-                            {cat}: {cat === '감액' ? <span className="text-red-500">-{(price as number).toLocaleString()}</span> : (price as number).toLocaleString()}
-                          </span>
-                        ))}
+                      <td className="py-3.5 px-2.5 sm:p-4 text-[11px] sm:text-xs text-gray-500 text-left sm:w-1/2">
+                        <div className="flex flex-wrap gap-1.5">
+                          {Object.entries(exp.details).map(([cat, price]) => (
+                            <span key={cat} className="whitespace-nowrap bg-gray-100 px-2 py-1 rounded">
+                              {cat}: {cat === '감액' ? <span className="text-red-500">-{(price as number).toLocaleString()}</span> : (price as number).toLocaleString()}
+                            </span>
+                          ))}
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -289,8 +301,8 @@ export default function ReceiptPage() {
           </section>
 
           {/* 플레이 평가 영역 */}
-          <section className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
-            <h2 className="text-xl font-bold text-slate-800 mb-6 border-b pb-3 flex items-center gap-2">
+          <section className="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 sm:p-6">
+            <h2 className="text-lg sm:text-xl font-bold text-slate-800 mb-5 sm:mb-6 border-b pb-3 flex items-center gap-2">
               🎲 {targetDate} 플레이 게임 평가
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
