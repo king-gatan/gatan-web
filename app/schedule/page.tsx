@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { ChevronLeft, ChevronRight, Home, UserCheck } from 'lucide-react';
 import { createClient } from '@supabase/supabase-js';
@@ -113,6 +113,10 @@ export default function SchedulePage() {
   const [todayStr, setTodayStr] = useState('');
   const [currentUserId, setCurrentUserId] = useState<string>('');
 
+  // 모바일 터치용 Play_wish_List 팝업 상태
+  const [isWishOpen, setIsWishOpen] = useState(false);
+  const wishContainerRef = useRef<HTMLDivElement>(null);
+
   // DB 연동 상태 변수들
   const [users, setUsers] = useState<any[]>([]);
   const [plans, setPlans] = useState<Record<string, any>>({});
@@ -128,6 +132,25 @@ export default function SchedulePage() {
   const firstDayOfMonth = new Date(year, month, 1).getDay();
   const daysArray = Array.from({ length: daysInMonth }, (_, i) => i + 1);
   const blanks = Array.from({ length: firstDayOfMonth }, (_, i) => i);
+
+  // 바깥 영역 터치/클릭 시 Play_wish_List 팝업 닫기
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent | TouchEvent) => {
+      if (
+        wishContainerRef.current &&
+        !wishContainerRef.current.contains(event.target as Node)
+      ) {
+        setIsWishOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('touchstart', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('touchstart', handleClickOutside);
+    };
+  }, []);
 
   useEffect(() => {
     setCurrentDate(new Date());
@@ -278,23 +301,37 @@ export default function SchedulePage() {
   if (!supabaseUrl && users.length === 0) return <div className="min-h-screen flex items-center justify-center font-bold text-red-500 p-8 text-center">환경변수 설정이 필요합니다.</div>;
 
   return (
-    <main className="min-h-screen bg-gray-50 p-6 md:p-12 pb-24">
-      <header className="max-w-6xl mx-auto relative flex flex-wrap items-center justify-between gap-4 mb-10">
-        <Link href="/" className="flex items-center gap-2 text-gray-500 hover:text-gray-900 font-bold transition-colors">
-          <Home className="w-5 h-5" /> 메인으로
-        </Link>
-        <h1 className="text-3xl md:text-4xl font-extrabold text-gray-900 tracking-wider md:absolute md:left-1/2 md:-translate-x-1/2">
+    <main className="min-h-screen bg-gray-50 p-5 sm:p-6 md:p-12 pb-24">
+      {/* 반응형 헤더: 모바일에서는 상단 유틸리티 바 + 하단 중앙 타이틀로 분리, PC에서는 1줄 중앙 정렬 유지 */}
+      <header className="max-w-6xl mx-auto mb-8 md:mb-10">
+        <div className="relative flex items-center justify-between">
+          <Link
+            href="/"
+            className="flex items-center gap-1.5 text-sm md:text-base text-gray-500 hover:text-gray-900 font-bold transition-colors"
+          >
+            <Home className="w-4 h-4 md:w-5 md:h-5" /> 메인으로
+          </Link>
+
+          {/* PC 전용 중앙 타이틀 */}
+          <h1 className="hidden md:block text-4xl font-extrabold text-gray-900 tracking-wider md:absolute md:left-1/2 md:-translate-x-1/2">
+            일정
+          </h1>
+
+          <div className="flex items-center gap-1.5 md:gap-2 bg-white px-3 py-1.5 md:px-4 md:py-2 rounded-xl border border-gray-200 shadow-sm text-xs md:text-sm font-bold text-gray-700">
+            <UserCheck className="w-3.5 h-3.5 md:w-4 md:h-4 text-indigo-600 shrink-0" />
+            <span>
+              현재 접속자:{' '}
+              <span className={currentUser ? 'text-indigo-600 font-extrabold' : 'text-gray-400'}>
+                {currentUser ? currentUser.nickname : '미로그인'}
+              </span>
+            </span>
+          </div>
+        </div>
+
+        {/* 모바일 전용 분리 타이틀 */}
+        <h1 className="md:hidden text-3xl font-extrabold text-gray-900 tracking-wider text-center mt-5">
           일정
         </h1>
-        <div className="flex items-center gap-2 bg-white px-4 py-2 rounded-xl border border-gray-200 shadow-sm text-sm font-bold text-gray-700">
-          <UserCheck className="w-4 h-4 text-indigo-600" />
-          <span>
-            현재 접속자:{' '}
-            <span className={currentUser ? 'text-indigo-600 font-extrabold' : 'text-gray-400'}>
-              {currentUser ? currentUser.nickname : '미로그인'}
-            </span>
-          </span>
-        </div>
       </header>
 
       <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
@@ -305,7 +342,7 @@ export default function SchedulePage() {
             <h2 className="text-xl font-bold">{year}년 {month + 1}월</h2>
             <button onClick={handleNextMonth} className="p-1 hover:bg-slate-700 rounded"><ChevronRight /></button>
           </div>
-          <div className="grid grid-cols-7 text-center py-3 bg-slate-50 border-b border-gray-100 font-semibold text-sm">
+          <div className="grid grid-cols-7 text-center py-3 bg-slate-50 border-b border-gray-100 font-semibold text-sm text-gray-700">
             <div className="text-red-500">일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div className="text-blue-500">토</div>
           </div>
           <div className="grid grid-cols-7 gap-px bg-gray-200">
@@ -397,12 +434,27 @@ export default function SchedulePage() {
       </div>
 
       <section className="max-w-6xl mx-auto mt-8 flex flex-col md:flex-row gap-6 items-start">
-        {/* Play Wish List 툴팁 버튼 */}
-        <div className="relative group shrink-0">
-          <button className="px-6 py-4 bg-white border-2 border-slate-800 text-slate-800 font-bold rounded-xl hover:bg-slate-50 transition-colors shadow-sm">
+        {/* Play Wish List 팝업 버튼 (PC: hover 유지 / 모바일: click 토글) */}
+        <div
+          ref={wishContainerRef}
+          onMouseLeave={() => setIsWishOpen(false)}
+          className="relative group shrink-0"
+        >
+          <button
+            type="button"
+            onClick={() => setIsWishOpen((prev) => !prev)}
+            aria-expanded={isWishOpen}
+            className="px-6 py-4 bg-white border-2 border-slate-800 text-slate-800 font-bold rounded-xl hover:bg-slate-50 active:bg-slate-100 transition-colors shadow-sm cursor-pointer"
+          >
             Play_wish_List
           </button>
-          <div className="absolute bottom-full left-0 mb-3 w-80 p-4 bg-gray-900 text-white text-sm rounded-xl shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-10">
+          <div
+            className={`absolute bottom-full left-0 mb-3 w-80 max-w-[calc(100vw-2.5rem)] p-4 bg-gray-900 text-white text-sm rounded-xl shadow-xl transition-all z-20 ${
+              isWishOpen
+                ? 'opacity-100 visible'
+                : 'opacity-0 invisible md:group-hover:opacity-100 md:group-hover:visible'
+            }`}
+          >
             <div className="font-bold mb-3 text-indigo-300">현재 등록된 위시리스트</div>
             <ul className="list-disc list-inside text-gray-200 space-y-1.5">
               {wishlist.length > 0 ? (
@@ -416,7 +468,7 @@ export default function SchedulePage() {
         </div>
 
         {/* 확정된 미래 라인업 영역 */}
-        <div className="flex-1 bg-white p-4 rounded-xl border border-gray-200 shadow-sm flex items-center flex-wrap gap-2">
+        <div className="w-full md:flex-1 bg-white p-4 rounded-xl border border-gray-200 shadow-sm flex items-center flex-wrap gap-2">
           <span className="font-bold text-gray-800 mr-2 shrink-0">
             {nextConfirmedPlan ? `${nextConfirmedPlan.meeting_date} 라인업 :` : '라인업 미확정 :'}
           </span>
