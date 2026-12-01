@@ -252,14 +252,45 @@ export default function CatalogPage() {
           </button>
         </div>
 
-        {selectedTag && (
-          <div className="flex items-center gap-2 bg-indigo-100 text-indigo-800 px-4 py-2 rounded-lg w-max font-bold text-sm">
-            <span>태그 필터: #{selectedTag}</span>
-            <button onClick={() => setSelectedTag('')} className="p-1 hover:bg-indigo-200 rounded-full">
-              <X className="w-4 h-4" />
-            </button>
+        {/* 필터 상태 및 현재 조회된 게임 건수 표시 */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            {selectedTag && (
+              <div className="flex items-center gap-2 bg-indigo-100 text-indigo-800 px-4 py-1.5 rounded-lg w-max font-bold text-sm">
+                <span>태그 필터: #{selectedTag}</span>
+                <button
+                  onClick={() => setSelectedTag('')}
+                  className="p-1 hover:bg-indigo-200 rounded-full"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            )}
           </div>
-        )}
+
+          <div className="ml-auto text-sm md:text-base font-bold text-gray-600 pr-1">
+            {filteredGames.length !== allGames.length ? (
+              <>
+                조회 결과{' '}
+                <span className="text-indigo-600 font-extrabold">
+                  {filteredGames.length}
+                </span>
+                개{' '}
+                <span className="text-xs text-gray-400 font-medium">
+                  (전체 {allGames.length}개)
+                </span>
+              </>
+            ) : (
+              <>
+                총{' '}
+                <span className="text-indigo-600 font-extrabold">
+                  {filteredGames.length}
+                </span>
+                개의 게임
+              </>
+            )}
+          </div>
+        </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
           {filteredGames.map((item) => {
