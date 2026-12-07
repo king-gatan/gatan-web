@@ -205,8 +205,14 @@ export default function CatalogPage() {
 
   const formatTitle = (title: string) => title.replace(/\s*\(.*?\)/g, '').trim();
 
+  /*
   const getStorageUrl = (folder: string, id: string, ext: string = 'webp') => {
     return `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/gatan-web-storage/${folder}/${id}.${ext}`;
+  };
+  */
+
+  const getStorageUrl = (folder: string, id: string, ext: string = 'webp') => {
+    return `/files/${folder}/${id}.${ext}`;
   };
 
   if (isLoading) return <div className="min-h-screen flex items-center justify-center font-bold text-gray-500">카탈로그를 불러오는 중입니다...</div>;
