@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Calendar, Gamepad2, Receipt, Utensils, User } from 'lucide-react';
+import { Calendar, Gamepad2, Receipt, Utensils, User, Compass } from 'lucide-react';
 import { createClient } from '@supabase/supabase-js';
 
 const supabase = createClient(
@@ -206,6 +206,14 @@ export default function MainPage() {
             <span className="text-base sm:text-lg font-bold text-gray-800 leading-snug break-keep">
               오늘 뭐먹
             </span>
+          </Link>
+
+          <Link
+            href="/campaigns"
+            className="sm:col-span-2 bg-white rounded-3xl shadow-sm border border-gray-100 hover:shadow-md hover:border-rose-200 transition-all p-8 flex flex-col items-center justify-center gap-4 min-h-[160px] group"
+          >
+            <Compass className="w-12 h-12 text-rose-500 group-hover:scale-110 transition-transform" />
+            <span className="text-lg font-extrabold text-gray-800">캠페인 기록</span>
           </Link>
 
         </div>
