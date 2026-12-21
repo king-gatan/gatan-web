@@ -54,7 +54,7 @@ function formatDayOff(dayOff: string[] | string | null | undefined): string {
 export default function FoodPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<'충북대' | '성안길'>('충북대');
-  
+
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
   const [visitLogs, setVisitLogs] = useState<VisitLog[]>([]);
 
@@ -67,28 +67,29 @@ export default function FoodPage() {
           .from('restaurant')
           .select('id, title, place_type, food_type, last_order_time, day_off, signature_menu');
 
-        if (resError) console.error("❌ 식당 로드 에러:", resError);
+        if (resError) console.error('❌ 식당 로드 에러:', resError);
         if (resData) setRestaurants(resData);
 
-        // 1-2. 식당 방문 이력 가져오기 (최신 방문일 순)
+        // 1-2. 식당 방문 이력 가져오기 (visit_people_type = '친구'인 모임 이력만, 최신 방문일 순)
         const { data: logData, error: logError } = await supabase
           .from('restaurant_log')
           .select('id, visit_date, restaurant(title)')
+          .eq('visit_people_type', '친구')
           .order('visit_date', { ascending: false });
 
-        if (logError) console.error("❌ 방문 이력 로드 에러:", logError);
-        
+        if (logError) console.error('❌ 방문 이력 로드 에러:', logError);
+
         if (logData) {
           // 조인된 데이터 안전하게 파싱
           const formattedLogs = logData.map((log: any) => ({
             id: log.id,
             visit_date: log.visit_date,
-            restaurant: Array.isArray(log.restaurant) ? log.restaurant[0] : log.restaurant
+            restaurant: Array.isArray(log.restaurant) ? log.restaurant[0] : log.restaurant,
           }));
           setVisitLogs(formattedLogs);
         }
       } catch (err) {
-        console.error("❌ 알 수 없는 에러 발생:", err);
+        console.error('❌ 알 수 없는 에러 발생:', err);
       } finally {
         setIsLoading(false);
       }
@@ -99,7 +100,7 @@ export default function FoodPage() {
 
   // 2. 현재 선택된 탭(지역)의 식당들을 음식 분류(food_type)별로 그룹화
   const groupedRestaurants = restaurants
-    .filter(r => r.place_type === activeTab && r.food_type) // 해당 지역이고 food_type이 있는 것만
+    .filter((r) => r.place_type === activeTab && r.food_type) // 해당 지역이고 food_type이 있는 것만
     .reduce((acc: Record<string, Restaurant[]>, curr) => {
       if (!acc[curr.food_type]) {
         acc[curr.food_type] = [];
@@ -114,7 +115,13 @@ export default function FoodPage() {
     return timeString.substring(0, 5);
   };
 
-  if (isLoading) return <div className="min-h-screen flex items-center justify-center font-bold text-gray-500">맛집 데이터를 불러오는 중입니다...</div>;
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center font-bold text-gray-500">
+        맛집 데이터를 불러오는 중입니다...
+      </div>
+    );
+  }
 
   return (
     <main className="min-h-screen bg-[#f8f9fa] p-4 sm:p-6 md:p-12 pb-24">
@@ -145,10 +152,8 @@ export default function FoodPage() {
 
       {/* 메인 레이아웃 (왼쪽: 식당 리스트, 오른쪽: 방문 이력) */}
       <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-6 md:gap-8">
-        
         {/* 왼쪽 영역 (식당 리스트 - 2칸 차지) */}
         <div className="lg:col-span-2 space-y-6">
-          
           {/* 지역 탭 버튼 */}
           <div className="flex bg-white rounded-2xl shadow-sm border border-gray-200 p-2 gap-2">
             <button
@@ -179,24 +184,25 @@ export default function FoodPage() {
                     {resList.length}
                   </span>
                 </div>
-                
+
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-0">
                   {resList.map((res, idx) => (
-                    <div 
-                      key={res.id} 
+                    <div
+                      key={res.id}
                       className={`p-5 sm:p-6 border-b border-gray-100 hover:bg-[#fafafa] transition-colors flex flex-col justify-between ${
                         idx % 2 === 0 ? 'md:border-r' : ''
                       }`}
                     >
                       <div>
                         <h3 className="text-lg sm:text-xl font-black text-gray-900 mb-3.5 sm:mb-4">{res.title}</h3>
-                        
+
                         <div className="space-y-2.5 mb-5">
                           <div className="flex items-center gap-2 text-sm text-gray-600 font-medium">
                             <Clock className="w-4 h-4 text-orange-500 shrink-0" />
-                            라스트 오더: <span className="font-bold text-gray-800">{formatTime(res.last_order_time)}</span>
+                            라스트 오더:{' '}
+                            <span className="font-bold text-gray-800">{formatTime(res.last_order_time)}</span>
                           </div>
-                          
+
                           <div className="flex items-center gap-2 text-sm text-gray-600 font-medium">
                             <CalendarX className="w-4 h-4 text-red-500 shrink-0" />
                             휴무일:{' '}
@@ -217,8 +223,11 @@ export default function FoodPage() {
                       {res.signature_menu && res.signature_menu.length > 0 && (
                         <div className="mt-auto pt-4 border-t border-gray-50 flex flex-wrap gap-1.5 items-start">
                           <ChefHat className="w-4 h-4 text-indigo-500 mt-0.5 shrink-0" />
-                          {res.signature_menu.map(menu => (
-                            <span key={menu} className="bg-indigo-50 text-indigo-600 text-[11px] font-bold px-2 py-1 rounded">
+                          {res.signature_menu.map((menu) => (
+                            <span
+                              key={menu}
+                              className="bg-indigo-50 text-indigo-600 text-[11px] font-bold px-2 py-1 rounded"
+                            >
                               {menu}
                             </span>
                           ))}
@@ -242,14 +251,15 @@ export default function FoodPage() {
             <h2 className="text-lg font-extrabold text-slate-800 mb-5 sm:mb-6 flex items-center gap-2 border-b border-gray-100 pb-4">
               <History className="w-5 h-5 text-blue-500 shrink-0" /> 모임 방문 이력
             </h2>
-            
+
             <div className="space-y-4 max-h-[600px] overflow-y-auto pr-2 custom-scrollbar">
               {visitLogs.length > 0 ? (
                 visitLogs.map((log) => (
-                  <div key={log.id} className="flex flex-col gap-1 p-3 bg-slate-50 rounded-xl border border-slate-100">
-                    <span className="text-[11px] font-bold text-gray-400">
-                      {log.visit_date}
-                    </span>
+                  <div
+                    key={log.id}
+                    className="flex flex-col gap-1 p-3 bg-slate-50 rounded-xl border border-slate-100"
+                  >
+                    <span className="text-[11px] font-bold text-gray-400">{log.visit_date}</span>
                     <span className="text-sm font-bold text-gray-800">
                       {log.restaurant?.title || '알 수 없는 식당'}
                     </span>
@@ -263,7 +273,6 @@ export default function FoodPage() {
             </div>
           </div>
         </aside>
-
       </div>
     </main>
   );
